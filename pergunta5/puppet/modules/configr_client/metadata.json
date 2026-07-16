@@ -1,0 +1,16 @@
+{
+  "name": "configr-configr_client",
+  "version": "0.1.0",
+  "author": "configr",
+  "summary": "Provisiona clientes de hospedagem compartilhada (Nginx + LiteSpeed/LSPHP + WordPress + LSCache)",
+  "license": "Apache-2.0",
+  "source": "",
+  "dependencies": [
+    { "name": "puppetlabs/stdlib", "version_requirement": ">= 8.0.0 < 10.0.0" },
+    { "name": "puppetlabs/mysql", "version_requirement": ">= 12.0.0 < 15.0.0" }
+  ],
+  "operatingsystem_support": [
+    { "operatingsystem": "Ubuntu", "operatingsystemrelease": ["22.04"] },
+    { "operatingsystem": "Debian", "operatingsystemrelease": ["12"] }
+  ]
+}

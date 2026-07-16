@@ -1,0 +1,52 @@
+<%- | String $domain, String $doc_root, String $php_socket | -%>
+# Gerenciado pelo Puppet - modulo configr_client. Nao editar manualmente:
+# qualquer alteracao sera revertida na proxima aplicacao do catalogo.
+#
+# Virtual host do cliente: <%= $domain %>
+
+fastcgi_cache_path /var/cache/nginx/<%= $domain %> levels=1:2
+                    keys_zone=<%= regsubst($domain, '[^a-zA-Z0-9]', '_', 'G') %>:50m
+                    max_size=512m inactive=60m use_temp_path=off;
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name <%= $domain %> www.<%= $domain %>;
+
+    root <%= $doc_root %>;
+    index index.php index.html;
+
+    access_log /var/log/configr/<%= regsubst($domain, '[^a-zA-Z0-9]', '_', 'G') %>/access.log;
+    error_log  /var/log/configr/<%= regsubst($domain, '[^a-zA-Z0-9]', '_', 'G') %>/error.log;
+
+    location / {
+        try_files $uri $uri/ /index.php?$args;
+    }
+
+    location ~* \.(?:css|js|jpg|jpeg|gif|png|webp|svg|woff2?|ttf|ico)$ {
+        expires 30d;
+        add_header Cache-Control "public, no-transform";
+        access_log off;
+    }
+
+    location ~ wp-config\.php { deny all; }
+    location ~ /\.ht { deny all; }
+
+    location ~ \.php$ {
+        set $skip_cache 0;
+        if ($request_uri ~* "/wp-admin/|/wp-login\.php") { set $skip_cache 1; }
+        if ($request_method = POST) { set $skip_cache 1; }
+        if ($http_cookie ~* "wordpress_logged_in|comment_author") { set $skip_cache 1; }
+
+        include fastcgi_params;
+        fastcgi_pass unix:<%= $php_socket %>;
+        fastcgi_index index.php;
+        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+
+        fastcgi_cache <%= regsubst($domain, '[^a-zA-Z0-9]', '_', 'G') %>;
+        fastcgi_cache_valid 200 60m;
+        fastcgi_cache_bypass $skip_cache;
+        fastcgi_no_cache $skip_cache;
+        add_header X-FastCGI-Cache $upstream_cache_status;
+    }
+}
